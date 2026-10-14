@@ -86,14 +86,14 @@
       "probe": "soft/db-manager/vendor/adminer.php"
     },
     {
-      "source": "https://update.yikaicms.com/packages/yikaicms-v2.0.6.zip",
+      "source": "https://update.yikaicms.com/packages/yikaicms-v2.1.0.zip",
       "name": "YikaiCMS",
       "path": "soft/packages/yikaicms",
-      "version": "2.0.6",
-      "probeSha256": "70aa2cbb27add1f872af52c23b44efa8171ca933b476a4fca1f718c64ed05449",
+      "version": "2.1.0",
+      "probeSha256": "0a804c8d25e12df6bf683f40243c25af27a54b86c6f8ee853bb2a620c12fe53c",
       "probe": "soft/packages/yikaicms/config/version.php",
-      "zipSha256": "4FDC877DB2C282F8B64582BF03D3526F6EE03ABB424910F0E47CDAEDE504489A",
-      "replacedFrom": "2.0.5（旧模板备份在 backups/yikaicms-template-2.0.5-*）"
+      "zipSha256": "C42E24453B2A8DA629BF8007A05FADEE87056503990D3D454A7125C992A4CE07",
+      "replacedFrom": "2.0.6（旧模板备份在 backups/yikaicms-template-2.0.6-*）"
     },
     {
       "source": "https://www.heidisql.com/downloads/releases/HeidiSQL_12.21_64_Portable.zip",
