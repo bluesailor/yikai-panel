@@ -1,5 +1,8 @@
 # 易开面板开发文档
 
+> 本文描述的是 **0.9.3 及更早的 C# 面板**（`src/*.cs`）。该实现已停止构建和发布，只作回退与迁移对照。
+> 0.9.4 起的产品是 Go 原生桌面版，见 [go-rewrite.md](go-rewrite.md) 和 [go-migration-0.9.4.md](go-migration-0.9.4.md)。
+
 ## 1. 技术基线
 
 - C#、.NET 9、WinForms、Windows x64。

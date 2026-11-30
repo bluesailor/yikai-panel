@@ -2,11 +2,13 @@ param(
     [string]$SiteRoot = 'D:\yikai\wwwroot\panel.yikai',
     [string]$CredentialFile = 'D:\phpstudy_pro\docs\panel.yikai\server.txt',
     [string]$FtpHost = 'panel.yikai.cn',
-    [switch]$UseTls
+    [switch]$UseTls,
+    [ValidateSet('config.php', 'content.php', 'index.php')]
+    [string[]]$Files = @('config.php', 'content.php'),
+    [string]$ExpectedRoot
 )
 
 $ErrorActionPreference = 'Stop'
-$files = @('config.php', 'content.php')
 $credentials = [IO.File]::ReadAllLines($CredentialFile)
 if ($credentials.Length -lt 7 -or [string]::IsNullOrWhiteSpace($credentials[4]) -or [string]::IsNullOrWhiteSpace($credentials[6])) {
     throw 'FTP credential file does not have the expected format.'
@@ -60,6 +62,9 @@ $after = @{}
 foreach ($name in $files) {
     $before[$name] = Read-FtpFile $name
     [IO.File]::WriteAllBytes((Join-Path $backupRoot $name), $before[$name])
+    if ($ExpectedRoot -and (Hash-Bytes $before[$name]) -ne (Get-FileHash -LiteralPath (Join-Path $ExpectedRoot $name)).Hash) {
+        throw "Remote file changed since staging: $name"
+    }
     $after[$name] = [IO.File]::ReadAllBytes((Join-Path $SiteRoot $name))
     Write-Output "Backup $name SHA256=$(Hash-Bytes $before[$name])"
 }
@@ -78,7 +83,8 @@ try {
 }
 catch {
     $failure = $_
-    foreach ($name in $uploaded) {
+    for ($index = $uploaded.Count - 1; $index -ge 0; $index--) {
+        $name = $uploaded[$index]
         try {
             Write-FtpFile $name $before[$name]
             $restored = Read-FtpFile $name

@@ -15,6 +15,8 @@
 | --- | --- |
 | [development.md](development.md) | 代码结构、运行模型、构建和测试约定 |
 | [config.md](config.md) | 面板配置文件、默认值和生成文件说明 |
+| [go-rewrite.md](go-rewrite.md) | Go 原生桌面版（0.9.4 起的产品）：代码结构、官方 PHP 8.4/8.5/8.6、构建与验收 |
+| [go-migration-0.9.4.md](go-migration-0.9.4.md) | 从 C# 0.9.3 升级到 Go 0.9.4：清点、备份、切换、核对、回退与演练结果 |
 | [oss-download-publishing.md](oss-download-publishing.md) | 安装包上传 OSS、官网链接切换、回读验收与回滚 |
 | [../src/docs/update-server.md](../src/docs/update-server.md) | 在线更新接口约定（更新清单与安装包校验） |
 

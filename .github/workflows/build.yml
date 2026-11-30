@@ -8,27 +8,35 @@ on:
 permissions:
   contents: read
 
+# The product is the Go panel. The .NET sources under src/ are the frozen
+# 0.9.3 reference kept for rollback and are no longer built here.
 jobs:
-  build:
+  go:
     runs-on: windows-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-
-      - name: Set up .NET 9
-        uses: actions/setup-dotnet@v6
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
-          dotnet-version: 9.0.x
-
-      - name: Restore
-        run: dotnet restore src\YikaiPHP.csproj
-
-      - name: Build
-        run: dotnet build src\YikaiPHP.csproj -c Release --no-restore
-
-      - name: Verify self-contained single-file publish
-        run: >-
-          dotnet publish src\YikaiPHP.csproj -c Release -r win-x64
-          --self-contained true -p:PublishSingleFile=true
-          -p:EnableCompressionInSingleFile=true -p:DebugType=None
-          -o artifacts\panel
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Check formatting
+        shell: pwsh
+        run: |
+          $unformatted = gofmt -l cmd internal preparation/go
+          if ($unformatted) { throw "gofmt needed: $unformatted" }
+      - name: Test Go implementation
+        run: go test -count=1 ./...
+      - name: Vet Go implementation
+        run: go vet ./...
+      - name: Build native Windows executable with version resource
+        shell: pwsh
+        run: ./preparation/go/build.ps1
+      - name: Verify executable version matches the release number
+        shell: pwsh
+        run: |
+          $source = Get-Content internal/version/version.go -Raw
+          if ($source -notmatch 'const Number = "(\d+\.\d+\.\d+)"') { throw 'No release version' }
+          $file = (Get-Item artifacts/go/YikaiPanel-Go.exe).VersionInfo.FileVersion
+          if ($file -ne "$($Matches[1]).0") { throw "Executable is $file, expected $($Matches[1]).0" }

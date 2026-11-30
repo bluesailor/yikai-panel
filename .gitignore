@@ -67,3 +67,9 @@ preparation/github/images/
 .zcode/
 .idea/
 .vscode/
+
+# Go builds and isolated migration acceptance roots
+artifacts/
+*.syso
+*.test
+coverage.out

@@ -1,0 +1,9 @@
+{
+  "version": "2.7.6",
+  "archive": "https://github.com/drakkan/sftpgo/releases/download/v2.7.6/sftpgo_v2.7.6_windows_portable.zip",
+  "archiveSha256": "af3994bb690962c7575858aee368a4c1d6fd4748b35770bb0773eb06408d504d",
+  "binarySha256": "7773a4a03a15b72b6433fa28c3889d957ae6115adc2da769a2de6dbd57163ed6",
+  "source": "https://github.com/drakkan/sftpgo/tree/v2.7.6",
+  "sourceArchive": "https://codeload.github.com/drakkan/sftpgo/tar.gz/refs/tags/v2.7.6",
+  "sourceSha256": "c4e023d926ced068284ac83494e2f51bacb430fe260d3cb2d6807d3bede0608d"
+}

@@ -71,3 +71,10 @@
 - 官网部署中断：查看脚本输出；脚本会尝试回滚已上传文件。无论脚本是否提示成功，重新通过 FTP 读取 `config.php`、`content.php` 并比对。
 - 线上链接错误但页面可用：从脚本打印的远端备份目录恢复 `config.php` 和 `content.php`，再做 FTP 回读和页面验证；不要为了回滚清空 OSS 目录。
 - CDN 公开 URL 不可达：暂缓官网切换，先核查域名、OSS 对象及权限。不要把“`ossutil cp` 成功”写成公网已可下载。
+
+## 0.9.4 起的变化（Go 版）
+
+- 安装包由 `preparation/go/build-installer.ps1` 生成，输出在仓库的 `artifacts/go/release-<版本>/`：一个 `YikaiPanel-<版本>-setup-x64.exe`、同名 `.sha256` 和 `artifact.json`。**没有最简包**，每版是一个 EXE 和一份 `.sha256`，上文“两个 EXE”的检查相应改为一个。
+- 构建脚本不会把文件放进 `D:\yikai\packages`，也不上传。得到发布授权后，再把这两个文件复制到交付目录并按上文顺序上传、回读、切换官网。
+- 发布前在隔离目录跑通 `preparation/go/installer-acceptance.ps1`（全新安装）和 `preparation/go/upgrade-acceptance.ps1`（从已发布的 0.9.3 升级、回退、故障注入），并核对 `artifact.json` 的 SHA-256 与待上传文件一致。
+- 在线更新清单 `update/latest.json` 保持指向 0.9.3，见 `src/docs/update-server.md`。

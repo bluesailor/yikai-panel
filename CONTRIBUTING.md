@@ -5,21 +5,18 @@
 ## 开发环境
 
 - Windows 10 或 Windows 11 x64
-- .NET 9 SDK
+- Go 1.26 或更新版本
 - PowerShell 7 或 Windows PowerShell 5.1
 
-基础构建：
+面板本体从 0.9.4 起是 Go 程序（`cmd/yikai-panel`、`internal/`）。测试与构建：
 
 ```powershell
-dotnet build src\YikaiPHP.csproj -c Release
+go test -count=1 ./...
+go vet ./...
+powershell -ExecutionPolicy Bypass -File preparation\go\build.ps1
 ```
 
-自包含单文件发布：
-
-```powershell
-dotnet publish src\YikaiPHP.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None
-```
+`src\*.cs` 是已停止构建和发布的 0.9.3 C# 源码，只作回退与迁移对照，不再接受功能改动。版本号只在 `internal\version\version.go` 修改。
 
 ## 提交前检查
 

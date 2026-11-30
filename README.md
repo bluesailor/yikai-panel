@@ -6,11 +6,11 @@
 
 **Windows 上的本地 PHP 开发环境：装一次，双击就能跑多个网站。**
 
-Nginx / Apache + PHP 8.0 / 8.2 / 8.5 + MySQL 5.7 / 8.0 + SQLite · 图形界面 · 中文 / English / 日本語
+Nginx / Apache + PHP 8.4 / 8.5 / 8.6 + MySQL 5.7 / 8.0 + SQLite · 图形界面 · 中文 / English / 日本語
 
 [官网](https://panel.yikai.cn) · [下载安装包](https://panel.yikai.cn) · [问题反馈](https://github.com/bluesailor/yikai-panel/issues)
 
-当前版本 **0.9.3** · 各版本改动见 [CHANGELOG](CHANGELOG.md)
+当前版本 **0.9.5**（Go 原生桌面版）· 各版本改动见 [CHANGELOG](CHANGELOG.md)
 
 </div>
 
@@ -22,7 +22,7 @@ Nginx / Apache + PHP 8.0 / 8.2 / 8.5 + MySQL 5.7 / 8.0 + SQLite · 图形界面 
 两套 MySQL、SQLite、数据库管理页面、HTTPS 本地证书、伪静态编辑、PHP 扩展勾选、局域网访问。
 面向不熟悉服务器配置的人：不用命令行、不用 Docker、不用 WSL、不用自己配 Nginx 和 php.ini。
 
-- **一条路走到能访问**：点“新建项目”，填写项目名（建议英文或数字），选最新版 YikaiCMS 或 WordPress，确认后自动建目录、建库、建站点配置。默认 PHP 8.5、MySQL 8.0；域名自动生成为 `.localhost`，数据库名和数据库用户均由项目名生成且同名（项目名中的点号转为下划线）。其它选项（包括空白 PHP）在“更多设置”。WordPress 从 wordpress.org 官方下载并校验，自动生成 `wp-config.php`。接入已有目录在顶部“工具”。
+- **新建或导入项目**：可创建空白项目或登记已有目录。新项目默认 PHP 8.6 和 MySQL 8.0，也可禁用 PHP 运行纯 HTML。选中项目后，可通过「安装程序」部署 YikaiCMS 或 WordPress。
 - **每个项目独立**：自己的域名、PHP 版本、数据库、HTTPS、伪静态规则，互不影响。
 - **域名不用管 hosts**：名字不带后缀时默认补 `.localhost`（如 `demo.localhost`），浏览器直接解析到本机，不写 hosts、不弹管理员授权。
   需要 `.yikai` 这类域名时，勾选新建对话框里的“同步 hosts”，建完自动写入（Windows 会请求一次管理员授权）。
@@ -33,14 +33,14 @@ Nginx / Apache + PHP 8.0 / 8.2 / 8.5 + MySQL 5.7 / 8.0 + SQLite · 图形界面 
   需要生产式地址时可以把端口指定成 80 / 443 / 3306 并固定（被占用会直接告诉你占用者是谁）。
 - **出问题能自查**：“工具 → 端口排查”列出每个端口现在被谁占着（进程名 + PID）并支持一键复制诊断信息；
   启动失败会指名端口占用者并附上服务日志。
-- **从 PHPStudy 搬项目**：扫描现有 PHPStudy 站点，把文件与数据库（含空表、视图、触发器、存储过程）复制成独立项目，原环境不动。
+- **文件传输**：按需开启 FTP、FTPS 或 SFTP，为项目配置独立目录、项目目录或自定义本地上传目录。
 - **扫描目录快速导入**：已经在本机、从别处复制过来的站点目录，不用一个个接入——点“工具 → 扫描目录添加项目”，选个目录，面板列出里面的子目录让你勾选，一次登记成项目。
   名字带点的目录直接用目录名当域名（`demo.yikai`）；不带点的英文/数字/`-`/`_` 名字可以勾选“同时添加不带点的目录”自动补 `.localhost`（`yikaiflow` → `yikaiflow.localhost`），中文、空格、隐藏目录会跳过并逐条写明原因。登记只写面板配置：不复制文件、不覆盖目录里已有的 `index.php`。
 - **三语界面**：中文 / English / 日本語，深浅主题、字号、编程字体都可调。
 
 ## 一键部署 YikaiCMS
 
-新建 YikaiCMS 项目时，面板会**自动完成全部步骤**，不用进安装向导：
+在空白项目中选择「安装程序 → YikaiCMS」，面板会准备应用和数据库：
 
 1. 从官方地址下载最新版 YikaiCMS（默认 `https://down.yikai.cn/soft/yikaicms/yikaicms-latest.zip`，可在 `config/panel.json` 的 `cmsPackageUrl` 改）并缓存到 `soft/cache`，同版本不重复下载；
 2. 建目录、建数据库（MySQL 8.0 / 5.7 或 SQLite，可带项目专属数据库账号）；
@@ -52,16 +52,7 @@ Nginx / Apache + PHP 8.0 / 8.2 / 8.5 + MySQL 5.7 / 8.0 + SQLite · 图形界面 
 后台账号可在 `panel.json` 里改（`cmsAdminUser` / `cmsAdminPassword`），关掉自动安装用 `autoInstallCms: false`。
 下载失败时不再阻塞：会改写日志说明原因（含 HTTP 状态码），此时项目仍可在浏览器里用安装向导完成；本机已有缓存或随包模板时优先离线使用。
 
-命令行同样支持：`--create-site demo --template yikaicms`（加 `--no-auto-install` 可跳过自动安装）。
-
-## 最小环境包（nginx + PHP 8.2 + MySQL 8.0）
-
-`YikaiPanel-<版本>-minimal-setup-x64.exe`（约 80 MB，完整包约 165 MB，含 HeidiSQL）：
-
-- 只带 Nginx、PHP 8.2、MySQL 8.0、面板本体、数据库页面；不含 Apache、MySQL 5.7、PHP 8.0 / 8.5、CMS 模板与默认站点；
-- 首次新建 YikaiCMS 项目时在线获取 CMS（需要联网），之后走缓存；
-- 面板内部用哪个 PHP 会自动解析（优先 8.2，没有就用已装版本），默认 PHP 版本与默认站点也会自愈到实际存在的版本；
-- VC++ 运行库不再装 24 MB 的安装器，改为随包带 `vcruntime140.dll` / `vcruntime140_1.dll` / `msvcp140.dll`（约 750 KB，放在 PHP 目录里；MySQL 8.0 自带这几个 DLL）。
+命令行同样支持：先用 `--create-site demo` 创建项目，再用 `--install-app demo --application yikaicms` 安装应用。
 
 ## 截图
 
@@ -75,20 +66,44 @@ Nginx / Apache + PHP 8.0 / 8.2 / 8.5 + MySQL 5.7 / 8.0 + SQLite · 图形界面 
 
 ## 安装
 
-1. 到 [官网](https://panel.yikai.cn) 下载 `YikaiPanel-<版本>-setup-x64.exe`（约 170 MB，完整离线环境）。
-2. 双击安装：默认装到 `D:\yikai`（没有 D 盘时用安装盘下的 `yikai`），安装过程不需要管理员权限。
-   安装向导里填写默认网站的**网站名称、后台管理员用户名和密码**（默认 admin / admin888）。
-3. 打开面板，第一次会自动初始化 MySQL 并启动环境（约 30–60 秒），并用安装时填的信息装好默认网站
-   （最简包会先联网下载最新版 YikaiCMS），然后直接点“打开后台”登录。
+1. 到 [官网](https://panel.yikai.cn) 下载 `YikaiPanel-<版本>-setup-x64.exe`（完整离线环境）。
+2. 运行安装程序。有 D 盘时默认安装到 `D:\yikai`，常规安装无需管理员权限。
+3. 打开面板，新建或导入项目，启动所需的服务后打开网站。下载 YikaiCMS 或 WordPress 时需要联网。
 
-静默安装可用 `/SITENAME="我的网站" /ADMINUSER=admin /ADMINPASS=admin888` 传入同样的信息；不传时保持旧行为（首次打开网站进 CMS 安装向导）。
+**系统要求**：Windows 10 / 11 x64。正式版安装器要求 Windows 10 或 Windows Server 2016 及以上的系统版本。
 
-默认值：默认网站 `yikaicms.localhost`、网站目录 `<安装目录>\wwwroot`、MySQL 8.0 root / 123456、
-数据库页面 `http://127.0.0.1:8878`。详细说明见安装包内的《交付说明》。
+## 0.9.4：Go 原生桌面版
 
-**系统要求**：Windows 10 / 11 x64。安装包内置 .NET 运行时与全部组件，使用过程不需要联网。
+从 0.9.4 起，面板本体是 **Go + 原生 Windows 桌面** 程序（入口 `cmd/yikai-panel`），不再需要 .NET、浏览器或 WebView。
+沿用原有组件目录和 `panel.json`，项目管理、服务启停、PHP 进程池、配置编辑、HTTPS 等流程保持不变。
 
-## 从源码构建
+- 新安装自带官方 Windows x64 NTS 的 **PHP 8.4 / 8.5 / 8.6**，新项目默认 **8.6**；PHP 8.6 随组件带微软签名的 VC++ v14 x64 运行库，不升级系统运行库。
+- **从 0.9.3 升级**：直接运行 0.9.4 安装包并选择原安装目录。安装程序会备份配置和数据库、短暂停止环境、切换到新面板并逐项核对；
+  项目设置、网站文件、MySQL / SQLite 数据、证书和备份原地保留，项目正在使用的 PHP 8.0 / 8.2 / 8.5 不会被替换或升级。
+  核对不通过时自动恢复到 0.9.3；原 `YikaiLocal.exe` 留在 `soft/panel` 供回退。详见 [0.9.4 升级与回退](docs/go-migration-0.9.4.md)。
+- **卸载保留数据**：卸载只移除程序和随包组件，保留 `config`、`wwwroot`、`data`、`backups` 以及项目仍在使用的旧 PHP 分支。
+- 与 0.9.3 的差异：不提供 PHPStudy 导入（“接入已有目录”和目录扫描登记保留）；新建项目只有“空白项目 / 导入项目”，
+  YikaiCMS / WordPress 在项目内通过“安装程序”安装；安装向导不再询问默认网站信息；只有一个完整安装包，没有最简包；面板自更新尚未接入。
+- **项目备份与恢复**：选中项目后点「备份此项目」，将网站目录、项目配置及数据库打成 ZIP。「工具 → 恢复为新项目」用新域名、目录、端口和数据库登记副本，恢复后先保持停用。可识别的 YikaiCMS / WordPress 数据库连接会在副本内重写。启动前检查应用的固定域名、外部服务和自定义连接，HTTPS 可在新项目中配置。
+- 备份面向面板管理的 MySQL 5.7 / 8.0（InnoDB、无 SQL 定时事件）、SQLite（项目内的 **storage/database.sqlite**）和无数据库项目。备份 ZIP 可能包含网站配置里的密码，请存到网站目录之外。对同时写入网站文件和数据库的应用，备份前先暂停应用写入。
+
+```powershell
+# Go 1.26+，Windows x64；Windows PowerShell 5.1 或 PowerShell 7 均可
+go test ./...
+powershell -ExecutionPolicy Bypass -File preparation/go/build.ps1
+# 组装完整目录（目标必须不存在；只复制组件，不复制已有站点、配置和数据库）
+powershell -ExecutionPolicy Bypass -File preparation/go/assemble-bundle.ps1 -Destination ./artifacts/go/bundle
+# 生成安装包 YikaiPanel-<版本>-setup-x64.exe、.sha256 和 artifact.json（只在本地，不上传）
+powershell -ExecutionPolicy Bypass -File preparation/go/build-installer.ps1 -Bundle ./artifacts/go/bundle
+```
+
+版本号只在 `internal/version/version.go` 定义，构建脚本把它写入 EXE 的 Windows 版本资源和安装包，三者不一致时构建失败。
+功能范围、验收命令和已知差异见 [Go 版说明](docs/go-rewrite.md)。
+
+## 旧版 C# 源码（0.9.3，已停止构建和发布）
+
+`src/*.cs` 是 0.9.3 及更早版本的面板源码，保留作为回退和迁移对照，不再参与 CI、安装包或发布流程。
+下面的说明只用于需要重新编出 0.9.3 的情况。
 
 需要 .NET 9 SDK（本项目在 9.0.317 上开发）：
 
@@ -120,7 +135,8 @@ dotnet publish src\YikaiPHP.csproj -c Release -r win-x64 --self-contained true `
 
 | 路径 | 内容 |
 | --- | --- |
-| `src/` | 面板本体（C# / WinForms，.NET 9，自包含单文件发布）。59 个 C# 源文件、约 5.2k 行 |
+| `cmd/yikai-panel/`、`internal/` | Go 面板的入口、Windows 桌面界面、运行环境和迁移逻辑 |
+| `src/` | 面板使用的 PHP 资源及历史 C# 源码 |
 | `src/Assets/DatabaseTools/` | 数据库页面与迁移工具（PHP，编译进 EXE 后在首次启动时释放到 `soft/db-manager`） |
 | `docs/` | 开发说明与配置格式；产品规格、发布流程等内部文档不在本仓库 |
 | `design/` | 图标与品牌素材原图 |
@@ -163,10 +179,9 @@ powershell -ExecutionPolicy Bypass -File preparation\github\check-publish.ps1
 ## English
 
 **Yikai Panel** is a local PHP development environment for Windows: one installer, one window, and you
-can run multiple websites with Nginx or Apache, PHP 8.0 / 8.2 / 8.5, MySQL 5.7 / 8.0 and SQLite.
+can run multiple websites with Nginx or Apache, PHP 8.4 / 8.5 / 8.6, MySQL 5.7 / 8.0 and SQLite.
 
-- Create a project and it makes the folder, the database and the vhost for you. Project types: blank PHP,
-  the latest YikaiCMS, the latest WordPress (downloaded from wordpress.org and checksum-verified), or an existing folder.
+- Create a blank project or import an existing folder. Disable PHP for static HTML, or install YikaiCMS or WordPress from the project.
 - Every project keeps its own domain, PHP version, database, HTTPS certificate and rewrite rules.
 - Names without a suffix become `name.localhost`, which browsers resolve to this computer on their own: no hosts
   file and no admin prompt. For `.yikai`-style domains, keep “Sync hosts” checked and the entry is written after
@@ -176,11 +191,11 @@ can run multiple websites with Nginx or Apache, PHP 8.0 / 8.2 / 8.5, MySQL 5.7 /
 - Development ports (8081 / 8443 / 3308) move out of the way automatically; you can pin standard ports
   (80 / 443 / 3306) instead, and the panel will tell you exactly which process holds a port if it is taken.
 - A built-in port diagnostics window, LAN access for colleagues, SSL certificates from a local root CA,
-  PHP extension toggles, and a PHPStudy import that copies sites and databases without touching the original.
+  PHP extension toggles, and FTP, FTPS and SFTP with a configurable upload folder.
 - UI in Chinese, English and Japanese; light and dark themes; adjustable font sizes.
 
 Download the installer from <https://panel.yikai.cn> (Windows 10/11 x64, fully offline, no admin rights needed).
-Build from source with the .NET 9 SDK — see the Chinese section above for the exact commands and layout.
+To build from source, use Go 1.26 or later and run `preparation/go/build.ps1`.
 
 Open source under the [Apache License 2.0](LICENSE). The license permits use, modification,
 redistribution, and commercial use, subject to its notice and attribution requirements. The “Yikai
@@ -193,19 +208,18 @@ YikaiCMS is a separate product and is **not** part of this repository.
 ## 日本語
 
 **Yikai Panel（易开面板）**は、Windows 向けのローカル PHP 開発環境です。1つのインストーラーと
-1つの画面から、Nginx または Apache、PHP 8.0 / 8.2 / 8.5、MySQL 5.7 / 8.0、SQLite を使う
+1つの画面から、Nginx または Apache、PHP 8.4 / 8.5 / 8.6、MySQL 5.7 / 8.0、SQLite を使う
 複数の Web サイトを実行できます。
 
-- プロジェクトを作成すると、フォルダー、データベース、仮想ホストを自動で準備します。種類は空の PHP、最新の YikaiCMS、最新の WordPress（wordpress.org から取得して検証）、既存フォルダーから選べます。
+- 空のプロジェクトを作成するか、既存のフォルダーを登録できます。PHP を無効にすると静的 HTML サイトになり、プロジェクトに YikaiCMS や WordPress をインストールすることもできます。
 - プロジェクトごとにドメイン、PHP バージョン、データベース、HTTPS 証明書、リライトルールを個別に管理できます。
 - 末尾なしの名前は `name.localhost` になり、ブラウザーが自動でこの PC に解決するため hosts も管理者権限も不要です。`.yikai` などのドメインは「hosts を同期」で作成後に登録します（管理者の確認が 1 回表示されます）。`.localhost` はブラウザー専用で、Windows 上の curl や PHP からは解決できません。
 - YikaiCMS / WordPress の更新確認、`soft\heidisql` に HeidiSQL ポータブル版がある場合のワンクリック接続に対応しています。
 - 開発用ポート（8081 / 8443 / 3308）が使用中なら自動で空きポートを選びます。80 / 443 / 3306 に固定することもでき、競合時は使用中のプロセスを表示します。
-- ポート診断、LAN 共有、ローカル認証局による SSL 証明書、PHP 拡張機能の切り替え、元の環境を変更しない PHPStudy 移行に対応しています。
+- ポート診断、LAN 共有、ローカル認証局による SSL 証明書、PHP 拡張機能の切り替え、転送先を選べる FTP・FTPS・SFTP に対応しています。
 - UI は中国語、英語、日本語に対応し、ライト／ダークテーマと文字サイズを変更できます。
 
-インストーラーは [GitHub Releases](https://github.com/bluesailor/yikai-panel/releases/latest) からダウンロードできます
-（Windows 10 / 11 x64、管理者権限は不要です）。ソースからビルドする場合は .NET 9 SDK が必要です。
+インストーラーは [公式サイト](https://panel.yikai.cn/) からダウンロードできます（Windows 10 / 11 x64）。ソースからのビルドには Go 1.26 以降が必要です。
 
 本プロジェクトは [Apache License 2.0](LICENSE) で公開されています。「Yikai Panel / 易开面板」の名称と
 ロゴは [商標ポリシー](TRADEMARKS.md) の対象です。第三者コンポーネントのライセンスは

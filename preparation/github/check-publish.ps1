@@ -44,7 +44,7 @@ function Is-Publishable([string]$rel) {
 }
 
 $allowedTop = @(
-    '.github', 'src', 'docs', 'design', 'preparation', 'images',
+    '.github', 'src', 'cmd', 'internal', 'go.mod', 'go.sum', 'docs', 'design', 'preparation', 'images',
     'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md',
     'LICENSE', 'NOTICE', 'TRADEMARKS.md', 'THIRD-PARTY-NOTICES.md',
     '.gitignore', '.gitattributes'
@@ -94,13 +94,13 @@ foreach ($file in $files) {
     $text = ''
     try { if ($file.Length -lt 2MB) { $text = Get-Content $file.FullName -Raw -Encoding UTF8 -ErrorAction SilentlyContinue } } catch { }
 
-    if ($file.Extension -in @('.cs', '.php', '.ps1', '.json', '.md', '.txt', '.csproj', '.py', '.yml', '.yaml')) {
+    if ($file.Extension -in @('.go', '.cs', '.php', '.ps1', '.json', '.md', '.txt', '.csproj', '.py', '.yml', '.yaml')) {
         $found = [regex]::Matches($text, '(?<![\\A-Za-z0-9])[A-Za-z]:\\[^\s"''<>|\\]+\\') | ForEach-Object { $_.Value.Replace('\\','\') } |
             Where-Object { $_ -notlike 'D:\yikai*' -and $_ -notlike 'D:\phpstudy_pro*' -and $_ -notlike 'C:\Windows*' } | Select-Object -Unique
         if ($found) { $problems += ("Local absolute path: {0} -> {1}" -f $rel, ($found -join ', ')) }
     }
 
-    if ($file.Extension -in @('.cs', '.php', '.json', '.ps1', '.yml', '.yaml', '.xml', '.config')) {
+    if ($file.Extension -in @('.go', '.cs', '.php', '.json', '.ps1', '.yml', '.yaml', '.xml', '.config')) {
         foreach ($pattern in @(('BEGIN ' + 'CERTIFICATE'), 'api[_-]?key\s*=\s*["''][A-Za-z0-9]{16,}', 'secret\s*=\s*["''][A-Za-z0-9]{16,}', 'token\s*=\s*["''][A-Za-z0-9]{20,}')) {
             if ($text -match $pattern) { $problems += "Possible credential ($pattern): $rel" }
         }
