@@ -51,62 +51,87 @@ func SameProcess(pid int, ticks int64, path string) bool {
 	t, p, err := Identity(pid)
 	return err == nil && t == ticks && strings.EqualFold(filepath.Clean(p), filepath.Clean(path))
 }
+
 func ParentPID(pid int) int {
-	snapshot, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
-	if err != nil {
-		return 0
-	}
-	defer syscall.CloseHandle(snapshot)
-	var entry syscall.ProcessEntry32
-	entry.Size = uint32(unsafe.Sizeof(entry))
-	if syscall.Process32First(snapshot, &entry) != nil {
-		return 0
-	}
-	for {
-		if int(entry.ProcessID) == pid {
-			return int(entry.ParentProcessID)
+	found := 0
+	eachProcess(func(child, parent int) bool {
+		if child == pid {
+			found = parent
+			return false
 		}
-		if syscall.Process32Next(snapshot, &entry) != nil {
-			break
-		}
-	}
-	return 0
+		return true
+	})
+	return found
 }
 
-func Children(pid int) []int {
-	snapshot, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
-	if err != nil {
-		return nil
-	}
-	defer syscall.CloseHandle(snapshot)
-	var entry syscall.ProcessEntry32
-	entry.Size = uint32(unsafe.Sizeof(entry))
-	out := []int{}
-	if syscall.Process32First(snapshot, &entry) != nil {
-		return nil
-	}
-	for {
-		if int(entry.ParentProcessID) == pid {
-			out = append(out, int(entry.ProcessID))
-		}
-		if syscall.Process32Next(snapshot, &entry) != nil {
-			break
-		}
-	}
+// Parents maps every process to its parent, from one process snapshot.
+func Parents() map[int]int {
+	out := map[int]int{}
+	eachProcess(func(child, parent int) bool {
+		out[child] = parent
+		return true
+	})
 	return out
 }
 
-// ListenerPID examines both address families; byte order of the port is network order.
-func ListenerPID(port int) int {
-	for _, family := range []uintptr{2, 23} {
-		var size uint32
-		getTCP.Call(0, uintptr(unsafe.Pointer(&size)), 0, family, 3, 0)
-		if size < 4 {
-			continue
+func Children(pid int) []int {
+	var out []int
+	eachProcess(func(child, parent int) bool {
+		if parent == pid {
+			out = append(out, child)
 		}
-		b := make([]byte, size)
-		result, _, _ := getTCP.Call(uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&size)), 0, family, 3, 0)
-		if result != 0 {
+		return true
+	})
+	return out
+}
+
+// eachProcess visits one process snapshot until visit returns false.
+func eachProcess(visit func(child, parent int) bool) {
+	snapshot, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return
+	}
+	defer syscall.CloseHandle(snapshot)
+	var entry syscall.ProcessEntry32
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	for err = syscall.Process32First(snapshot, &entry); err == nil; err = syscall.Process32Next(snapshot, &entry) {
+		if !visit(int(entry.ProcessID), int(entry.ParentProcessID)) {
+			return
+		}
+	}
+}
+
+// ListenerPID returns the process listening on a TCP port, or 0.
+func ListenerPID(port int) int {
+	found := 0
+	eachListener(func(p, pid int) bool {
+		if p == port {
+			found = pid
+		}
+		return p != port
+	})
+	return found
+}
+
+// Listeners maps every listening TCP port to its process, from one look at
+// the system tables. Each port has the same answer as ListenerPID.
+func Listeners() map[int]int {
+	out := map[int]int{}
+	eachListener(func(port, pid int) bool {
+		if _, ok := out[port]; !ok {
+			out[port] = pid
+		}
+		return true
+	})
+	return out
+}
+
+// eachListener visits IPv4 listeners, then IPv6, until visit returns false.
+// The port is stored in network byte order.
+func eachListener(visit func(port, pid int) bool) {
+	for _, family := range []uintptr{2, 23} {
+		b := listenerTable(family)
+		if len(b) < 4 {
 			continue
 		}
 		count := *(*uint32)(unsafe.Pointer(&b[0]))
@@ -119,13 +144,31 @@ func ListenerPID(port int) int {
 			if offset+stride > len(b) {
 				break
 			}
-			p := int(b[offset+portOffset])<<8 | int(b[offset+portOffset+1])
-			if p == port {
-				return int(*(*uint32)(unsafe.Pointer(&b[offset+pidOffset])))
+			port := int(b[offset+portOffset])<<8 | int(b[offset+portOffset+1])
+			if !visit(port, int(*(*uint32)(unsafe.Pointer(&b[offset+pidOffset])))) {
+				return
 			}
 		}
 	}
-	return 0
+}
+
+// listenerTable reads one address family. The table can grow between asking
+// for its size and reading it; without another attempt a busy port would
+// then look free.
+func listenerTable(family uintptr) []byte {
+	var size uint32
+	getTCP.Call(0, uintptr(unsafe.Pointer(&size)), 0, family, 3, 0)
+	for attempt := 0; attempt < 5 && size >= 4; attempt++ {
+		b := make([]byte, size)
+		result, _, _ := getTCP.Call(uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&size)), 0, family, 3, 0)
+		if result == 0 {
+			return b
+		}
+		if syscall.Errno(result) != syscall.ERROR_INSUFFICIENT_BUFFER {
+			break
+		}
+	}
+	return nil
 }
 func DescribePID(pid int) string {
 	_, p, err := Identity(pid)

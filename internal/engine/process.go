@@ -175,14 +175,7 @@ func (r *Runtime) owns(key string, pid int) bool {
 	if !r.Alive(key) {
 		return false
 	}
-	target := r.processes[key].Pid
-	for i := 0; i < 5 && pid > 0; i++ {
-		if pid == target {
-			return true
-		}
-		pid = platform.ParentPID(pid)
-	}
-	return false
+	return descends(pid, r.processes[key].Pid, platform.ParentPID)
 }
 
 // ServiceListening checks that the service owns the expected listener.

@@ -10,7 +10,7 @@ Nginx / Apache + PHP 8.4 / 8.5 / 8.6 + MySQL 5.7 / 8.0 + SQLite · 图形界面 
 
 [官网](https://panel.yikai.cn) · [下载安装包](https://panel.yikai.cn) · [问题反馈](https://github.com/bluesailor/yikai-panel/issues)
 
-当前版本 **0.9.5**（Go 原生桌面版）· 各版本改动见 [CHANGELOG](CHANGELOG.md)
+当前版本 **0.9.6**（Go 原生桌面版）· 各版本改动见 [CHANGELOG](CHANGELOG.md)
 
 </div>
 
@@ -29,6 +29,7 @@ Nginx / Apache + PHP 8.4 / 8.5 / 8.6 + MySQL 5.7 / 8.0 + SQLite · 图形界面 
   注意 `.localhost` 只有浏览器认，命令行 curl 或 PHP 在 Windows 上解析不到这个域名。
 - **检测更新**：YikaiCMS / WordPress 项目可一键查询官方最新版本，只显示结果，不改动站点文件。
 - **桌面数据库客户端**：装有 HeidiSQL 便携版（`soft\heidisql`）时，点项目的“数据库”一行即可用它直接连上该项目的 MySQL 或 SQLite，连接信息自动填好。
+- **下载 PostgreSQL**：在「工具 → 下载 PostgreSQL」打开 EDB 的 Windows 安装程序、ZIP 压缩包或安装指南页面。推荐使用安装程序，ZIP 版需手动初始化。PostgreSQL 由用户单独安装和管理。
 - **端口自己会让路**：默认从 8081 / 8443 / 3308 这类开发端口起步，被占用时自动避开；
   需要生产式地址时可以把端口指定成 80 / 443 / 3306 并固定（被占用会直接告诉你占用者是谁）。
 - **出问题能自查**：“工具 → 端口排查”列出每个端口现在被谁占着（进程名 + PID）并支持一键复制诊断信息；
@@ -188,6 +189,7 @@ can run multiple websites with Nginx or Apache, PHP 8.4 / 8.5 / 8.6, MySQL 5.7 /
   creation (one Windows admin prompt). `.localhost` works in browsers only; curl and PHP on Windows cannot resolve it.
 - One-click update check for YikaiCMS / WordPress projects, and one-click HeidiSQL connection when the portable
   HeidiSQL is present in `soft\heidisql`.
+- **Tools → Download PostgreSQL** opens EDB’s Windows installer, ZIP download or setup guide in your browser. You install and manage PostgreSQL separately.
 - Development ports (8081 / 8443 / 3308) move out of the way automatically; you can pin standard ports
   (80 / 443 / 3306) instead, and the panel will tell you exactly which process holds a port if it is taken.
 - A built-in port diagnostics window, LAN access for colleagues, SSL certificates from a local root CA,
@@ -215,6 +217,7 @@ YikaiCMS is a separate product and is **not** part of this repository.
 - プロジェクトごとにドメイン、PHP バージョン、データベース、HTTPS 証明書、リライトルールを個別に管理できます。
 - 末尾なしの名前は `name.localhost` になり、ブラウザーが自動でこの PC に解決するため hosts も管理者権限も不要です。`.yikai` などのドメインは「hosts を同期」で作成後に登録します（管理者の確認が 1 回表示されます）。`.localhost` はブラウザー専用で、Windows 上の curl や PHP からは解決できません。
 - YikaiCMS / WordPress の更新確認、`soft\heidisql` に HeidiSQL ポータブル版がある場合のワンクリック接続に対応しています。
+- 「ツール → PostgreSQL をダウンロード」から、EDB の Windows インストーラー、ZIP 版、インストールガイドのページを開けます。PostgreSQL のインストールと管理は別途行ってください。
 - 開発用ポート（8081 / 8443 / 3308）が使用中なら自動で空きポートを選びます。80 / 443 / 3306 に固定することもでき、競合時は使用中のプロセスを表示します。
 - ポート診断、LAN 共有、ローカル認証局による SSL 証明書、PHP 拡張機能の切り替え、転送先を選べる FTP・FTPS・SFTP に対応しています。
 - UI は中国語、英語、日本語に対応し、ライト／ダークテーマと文字サイズを変更できます。

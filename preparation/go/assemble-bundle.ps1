@@ -4,8 +4,10 @@ param(
     [string]$Go='go'
 )
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'bundle-files.ps1')
 $Destination=[IO.Path]::GetFullPath($Destination)
 $Components=[IO.Path]::GetFullPath($Components)
+$componentPrefix=(Join-Path $Components 'soft')+'\'
 if(Test-Path -LiteralPath $Destination){throw 'Bundle destination must be new; do not assemble over an existing installation'}
 if($Destination.StartsWith($Components+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Bundle must be separate from the component installation'}
 New-Item -ItemType Directory -Force $Destination|Out-Null
@@ -14,11 +16,16 @@ function Copy-BundleTree([string]$source,[string]$target){
     if(!$taskFullTarget.StartsWith($Destination+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Bundle target escapes destination'}
     $taskInfo=Get-Item -LiteralPath $source
     if($taskInfo.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Resolve linked component folders before packaging'}
-    New-Item -ItemType Directory -Force $taskFullTarget|Out-Null
     foreach($taskItem in Get-ChildItem -LiteralPath $source -Force){
         if($taskItem.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked component files are not packaged'}
-        if($taskItem.PSIsContainer){if($taskItem.Name -notin @('data','logs','temp','backups','.git')){Copy-BundleTree $taskItem.FullName (Join-Path $taskFullTarget $taskItem.Name)}}
-        elseif($taskItem.Extension -notin @('.log','.pid')){Copy-Item -LiteralPath $taskItem.FullName -Destination (Join-Path $taskFullTarget $taskItem.Name)}
+        if($taskItem.PSIsContainer){
+            if($taskItem.Name -notin @('data','logs','temp','backups','.git','vhosts','ssl','htdocs','Snippets')){
+                Copy-BundleTree $taskItem.FullName (Join-Path $taskFullTarget $taskItem.Name)
+            }
+        } elseif(Test-BundleComponentFile $taskItem.FullName.Substring($componentPrefix.Length)){
+            New-Item -ItemType Directory -Force $taskFullTarget|Out-Null
+            Copy-Item -LiteralPath $taskItem.FullName -Destination (Join-Path $taskFullTarget $taskItem.Name)
+        }
     }
 }
 foreach($taskComponent in @('soft/nginx','soft/mysql/8.0','soft/db-manager/vendor')){

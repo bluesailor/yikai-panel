@@ -65,5 +65,5 @@ func (a *app) applyLanguage() {
 	_ = a.window.SetTitle(a.t("title"))
 	_ = a.search.SetCueBanner(a.t("search"))
 	a.selectSite()
-	a.updateStatus()
+	a.updateStatus(a.r.Status())
 }

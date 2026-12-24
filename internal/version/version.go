@@ -3,6 +3,6 @@
 // the installer, and fails when they disagree.
 package version
 
-const Number = "0.9.5"
+const Number = "0.9.6"
 
 const Product = "Yikai Panel"

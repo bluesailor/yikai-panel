@@ -6,6 +6,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -63,6 +64,32 @@ func TestListenerPID(t *testing.T) {
 	defer listener.Close()
 	if got := ListenerPID(listener.Addr().(*net.TCPAddr).Port); got != os.Getpid() {
 		t.Fatalf("listener PID=%d wanted %d", got, os.Getpid())
+	}
+}
+
+// The one-pass tables must agree with the single lookups they replace.
+func TestSystemTables(t *testing.T) {
+	want := map[int]int{0: 0}
+	for network, address := range map[string]string{"tcp4": "127.0.0.1:0", "tcp6": "[::1]:0"} {
+		listener, err := net.Listen(network, address)
+		if err != nil {
+			t.Logf("%s is unavailable: %v", network, err)
+			continue
+		}
+		defer listener.Close()
+		want[listener.Addr().(*net.TCPAddr).Port] = os.Getpid()
+	}
+	listeners := Listeners()
+	for port, pid := range want {
+		if listeners[port] != pid || ListenerPID(port) != pid {
+			t.Errorf("port %d: table %d, lookup %d, want %d", port, listeners[port], ListenerPID(port), pid)
+		}
+	}
+	if parent := Parents()[os.Getpid()]; parent != os.Getppid() || ParentPID(os.Getpid()) != parent {
+		t.Errorf("parent process: table %d, lookup %d, want %d", parent, ParentPID(os.Getpid()), os.Getppid())
+	}
+	if !slices.Contains(Children(os.Getppid()), os.Getpid()) {
+		t.Error("missing test process in parent's children")
 	}
 }
 func TestOperationLock(t *testing.T) {

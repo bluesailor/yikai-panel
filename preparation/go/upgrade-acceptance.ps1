@@ -1,7 +1,7 @@
 param(
  [ValidateSet('upgrade','failures')][string]$Scenario='upgrade',
  [ValidateSet('apache','nginx')][string]$WebServer='apache',
- [string]$Installer=(Join-Path $PSScriptRoot '../../artifacts/go/release-0.9.4/YikaiPanel-0.9.4-setup-x64.exe'),
+ [string]$Installer,
  [string]$LegacyInstaller='D:/yikai/packages/YikaiPanel-0.9.3-setup-x64.exe',
  [string]$Root=(Join-Path $PSScriptRoot ('../../artifacts/go/upgrade-check-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))),
  [int]$PortBase=18100,
@@ -21,6 +21,9 @@ param(
 # Works in Windows PowerShell 5.1 and PowerShell 7. Uses its own ports and
 # never touches another installation. The report holds check names only.
 $ErrorActionPreference='Stop'
+if([IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../internal/version/version.go')) -notmatch 'const Number = "(\d+\.\d+\.\d+)"'){throw 'No release version'}
+$taskVersion=$Matches[1]
+if(!$Installer){$Installer=Join-Path $PSScriptRoot "../../artifacts/go/release-$taskVersion/YikaiPanel-$taskVersion-setup-x64.exe"}
 $Root=[IO.Path]::GetFullPath($Root);$Installer=[IO.Path]::GetFullPath($Installer);$LegacyInstaller=[IO.Path]::GetFullPath($LegacyInstaller)
 $taskAllowed=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../artifacts/go'))+'\'
 if(!$Root.StartsWith($taskAllowed,[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $Root)){throw 'Use a new isolated directory below artifacts/go'}
@@ -243,12 +246,12 @@ try{
   $taskWatch=[Diagnostics.Stopwatch]::StartNew()
   $taskCode=Invoke-Setup $Installer ($Root+'-upgrade.log') @('/NOLAUNCH=1')
   $taskTimings.upgradeSeconds=[int]$taskWatch.Elapsed.TotalSeconds
-  Assert-Upgrade ($taskCode -eq 0 -and (Get-Phase) -eq 'completed') '0.9.4 installer upgrades the running 0.9.3 installation'
+  Assert-Upgrade ($taskCode -eq 0 -and (Get-Phase) -eq 'completed') "$taskVersion installer upgrades the running 0.9.3 installation"
   $taskLog=[IO.File]::ReadAllLines((Join-Path $Root 'logs\panel-migration.log'))
   $taskStop=$taskLog|Where-Object {$_ -match '^\d\d:\d\d:\d\d Recorded HTTP'}|Select-Object -First 1
   $taskStart=$taskLog|Where-Object {$_ -match '^\d\d:\d\d:\d\d Environment started by the Go panel'}|Select-Object -First 1
   if($taskStop -and $taskStart){$taskTimings.downtimeSeconds=[int]([TimeSpan]::Parse($taskStart.Substring(0,8))-[TimeSpan]::Parse($taskStop.Substring(0,8))).TotalSeconds}
-  Assert-Upgrade ((Get-Item -LiteralPath $taskGo).VersionInfo.FileVersion -eq '0.9.4.0' -and (Get-ItemProperty -LiteralPath $taskUninstallKey).DisplayVersion -eq '0.9.4') 'executable and registered product version are 0.9.4'
+  Assert-Upgrade ((Get-Item -LiteralPath $taskGo).VersionInfo.FileVersion -eq "$taskVersion.0" -and (Get-ItemProperty -LiteralPath $taskUninstallKey).DisplayVersion -eq $taskVersion) "executable and registered product version are $taskVersion"
   Assert-Upgrade (@(Get-RootProcesses|Where-Object Name -eq 'YikaiLocal.exe').Count -eq 0) 'the open 0.9.3 window was closed, releasing its file lock'
   $taskAfter=Get-Snapshot
   Assert-Upgrade ($taskAfter.legacy -eq $taskBefore.legacy) '0.9.3 executable is kept unchanged for rollback'
@@ -265,7 +268,7 @@ try{
   $taskNewLedger=@(Get-Ledger)
   Assert-Upgrade ($taskNewLedger.Count -ge 5 -and @($taskNewLedger|Where-Object {$taskOldPids -contains $_.Pid}).Count -eq 0) 'services were restarted cleanly under the Go panel'
   Assert-Sites 'after upgrade'
-  $taskBackup=Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter 'migration-0.9.4-*'|Select-Object -First 1
+  $taskBackup=Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter "migration-$taskVersion-*"|Select-Object -First 1
   Assert-Upgrade ((Test-Path -LiteralPath (Join-Path $taskBackup.FullName 'config\panel.json')) -and (Test-Path -LiteralPath (Join-Path $taskBackup.FullName 'panel\YikaiLocal.exe')) -and (Test-Path -LiteralPath (Join-Path $taskBackup.FullName 'data\mysql80\ibdata1')) -and (Test-Path -LiteralPath (Join-Path $taskBackup.FullName 'data\mysql57\ibdata1')) -and @(Get-ChildItem -LiteralPath (Join-Path $taskBackup.FullName 'sqlite') -File).Count -ge 2) 'backup holds configuration, the 0.9.3 executable, both MySQL data directories and SQLite files'
   $taskLogText=[IO.File]::ReadAllText((Join-Path $Root 'logs\panel-migration.log'))
   Assert-Upgrade ($taskLogText -match 'MySQL 8\.0: [1-9]\d* table\(s\), names and row counts identical' -and $taskLogText -match 'MySQL 5\.7: [1-9]\d* table\(s\), names and row counts identical' -and $taskLogText -match 'HTTP: 6 project\(s\) answer with the same status as before' -and $taskLogText -match 'SQLite: 7 database file\(s\) copied') 'installer verified table names, row counts and HTTP status of every project'
@@ -293,13 +296,13 @@ try{
 
   # Upgrade again after a rollback.
   $taskCode=Invoke-Setup $Installer ($Root+'-upgrade-2.log') @('/NOLAUNCH=1')
-  Assert-Upgrade ($taskCode -eq 0 -and (Get-Phase) -eq 'completed' -and @(Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter 'migration-0.9.4-*').Count -eq 2) 'a rolled-back installation upgrades again with a second backup'
+  Assert-Upgrade ($taskCode -eq 0 -and (Get-Phase) -eq 'completed' -and @(Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter "migration-$taskVersion-*").Count -eq 2) 'a rolled-back installation upgrades again with a second backup'
   Assert-Sites 'after second upgrade'
 
   # Updating a Go installation with the same installer keeps it running.
   $taskCode=Invoke-Setup $Installer ($Root+'-update.log') @('/NOLAUNCH=1')
-  Assert-Upgrade ($taskCode -eq 0 -and (Get-Phase) -eq 'completed' -and @(Get-Ledger).Count -ge 5) 'reinstalling 0.9.4 over 0.9.4 restarts the environment'
-  Assert-Sites 'after 0.9.4 reinstall'
+  Assert-Upgrade ($taskCode -eq 0 -and (Get-Phase) -eq 'completed' -and @(Get-Ledger).Count -ge 5) "reinstalling $taskVersion over $taskVersion restarts the environment"
+  Assert-Sites "after $taskVersion reinstall"
 
   # Data-preserving uninstall.
   $taskKept=Get-Snapshot
@@ -312,12 +315,12 @@ try{
   Assert-Upgrade ((Get-TreeHash (Join-Path $Root 'wwwroot') @('*\storage\*','*.sqlite*','*\cache\*','*\runtime\*','*\logs\*')) -eq $taskKept.sites -and (Test-Path -LiteralPath (Join-Path $Root 'wwwroot\a80.localhost\storage\acceptance.sqlite'))) 'uninstall keeps site files and SQLite databases'
   # A running server has temporary files, so check the durable ones: the system tablespace and each project's schema directory.
   Assert-Upgrade ((Test-Path -LiteralPath (Join-Path $Root 'data\mysql80\ibdata1')) -and (Test-Path -LiteralPath (Join-Path $Root ('data\mysql80\'+$taskData.mysql80))) -and (Test-Path -LiteralPath (Join-Path $Root 'data\mysql57\ibdata1')) -and (Test-Path -LiteralPath (Join-Path $Root ('data\mysql57\'+$taskData.mysql57)))) 'uninstall keeps both MySQL data directories with the project schemas'
-  Assert-Upgrade (@(Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter 'migration-0.9.4-*').Count -ge 2) 'uninstall keeps backups'
+  Assert-Upgrade (@(Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter "migration-$taskVersion-*").Count -ge 2) 'uninstall keeps backups'
   Assert-Upgrade ((Get-TreeHash (Join-Path $Root 'soft\php\8.0')) -eq $taskBefore.php80 -and (Get-TreeHash (Join-Path $Root 'soft\php\8.2')) -eq $taskBefore.php82) 'uninstall keeps the legacy PHP 8.0 / 8.2 branches used by kept projects'
 
   # Reinstall over the kept data: bundled components return, data is reused.
   $taskCode=Invoke-Setup $Installer ($Root+'-reinstall.log') @('/NOLAUNCH=1')
-  Assert-Upgrade ($taskCode -eq 0 -and (Test-Path -LiteralPath $taskGo) -and !(Test-Path -LiteralPath $taskLegacy)) '0.9.4 installs over kept data without the .NET panel'
+  Assert-Upgrade ($taskCode -eq 0 -and (Test-Path -LiteralPath $taskGo) -and !(Test-Path -LiteralPath $taskLegacy)) "$taskVersion installs over kept data without the .NET panel"
   Assert-Upgrade ((Invoke-Go @('--start')) -eq 0) 'Go panel starts the kept projects after reinstall'
   Assert-Sites 'after reinstall over kept data'
   [void](Invoke-Tool (Join-Path $Root 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="'+$Root+'-uninstall-2.log"')))
@@ -325,7 +328,7 @@ try{
  else{
   $taskOldPids=@(Get-Ledger|ForEach-Object Pid|Sort-Object)
   $taskMigrationLog='"'+(Join-Path $Root 'logs\panel-migration.log')+'"'
-  $taskConsole=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../artifacts/go/release-0.9.4/bundle/soft/panel/YikaiPanel-Go.exe'))
+  $taskConsole=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../../artifacts/go/release-$taskVersion/bundle/soft/panel/YikaiPanel-Go.exe"))
   function Invoke-Candidate([string[]]$PanelArgs){Invoke-Tool $taskConsole (@('--root',('"'+$Root+'"'))+$PanelArgs+@('--log',$taskMigrationLog))}
 
   # 0. The installer is forced to keep Windows RedirectionGuard on. Processes it starts cannot enter the
@@ -368,7 +371,7 @@ try{
 
   # 3. Data changes while the environment is stopped: verification must refuse and roll back.
   Assert-Upgrade ((Invoke-Candidate @('--migrate-legacy','--phase','prepare','--no-launch')) -eq 0 -and (Get-Phase) -eq 'prepared' -and @(Get-RootProcesses).Count -eq 0) 'preparation stops the environment and releases all file locks'
-  $taskBackup=Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter 'migration-0.9.4-*'|Sort-Object Name|Select-Object -Last 1
+  $taskBackup=Get-ChildItem -LiteralPath (Join-Path $Root 'backups') -Directory -Filter "migration-$taskVersion-*"|Sort-Object Name|Select-Object -Last 1
   Assert-Upgrade ((Get-FileHash -LiteralPath (Join-Path $Root 'data\mysql80\ibdata1') -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath (Join-Path $taskBackup.FullName 'data\mysql80\ibdata1') -Algorithm SHA256).Hash -and (Get-TreeHash (Join-Path $Root 'data\mysql57')) -eq (Get-TreeHash (Join-Path $taskBackup.FullName 'data\mysql57'))) 'cold copies of the MySQL data directories match the stopped originals'
   $taskStrayFile=Join-Path $Root 'data\mysql80\changed-while-stopped.tmp'
   [IO.File]::WriteAllText($taskStrayFile,'not part of the recorded state')

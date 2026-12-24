@@ -90,13 +90,7 @@ func (o TransferOptions) listenerPorts() []int {
 }
 
 func (r *Runtime) TransferListening(o TransferOptions) bool {
-	for _, port := range o.listenerPorts() {
-		if !r.ServiceListening(TransferService, port) {
-			return false
-		}
-	}
-	port, err := r.savedTransferFilesystemPort()
-	return err == nil && (port == 0 || r.ServiceListening(transferFilesystemService, port))
+	return r.Status().TransferListening(o)
 }
 
 func (r *Runtime) StartTransfer(ctx context.Context, o TransferOptions) (err error) {

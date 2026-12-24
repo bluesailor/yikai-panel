@@ -1,5 +1,5 @@
 param(
- [string]$Installer=(Join-Path $PSScriptRoot '../../artifacts/go/release-0.9.4/YikaiPanel-0.9.4-setup-x64.exe'),
+ [string]$Installer,
  [string]$Root=(Join-Path $PSScriptRoot ('../../artifacts/go/installer-check-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))),
  [int]$PortBase=18300
 )
@@ -9,13 +9,14 @@ param(
 # data. The upgrade from the .NET panel is covered by upgrade-acceptance.ps1.
 # Works in Windows PowerShell 5.1 and PowerShell 7.
 $ErrorActionPreference='Stop'
+if([IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../internal/version/version.go')) -notmatch 'const Number = "(\d+\.\d+\.\d+)"'){throw 'No release version'}
+$taskVersion=$Matches[1]
+if(!$Installer){$Installer=Join-Path $PSScriptRoot "../../artifacts/go/release-$taskVersion/YikaiPanel-$taskVersion-setup-x64.exe"}
 $Root=[IO.Path]::GetFullPath($Root);$Installer=[IO.Path]::GetFullPath($Installer)
 $taskAllowed=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../artifacts/go'))+'\'
 if(!$Root.StartsWith($taskAllowed,[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $Root)){throw 'Use a new isolated installer test directory'}
 $taskUninstallKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F1C0A64-7B2E-4E6B-9C3A-5D1E7F2A9B44}_is1'
 if(Test-Path -LiteralPath $taskUninstallKey){throw 'A Yikai Panel installation is registered for this user; the test would replace its uninstall entry'}
-if([IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../internal/version/version.go')) -notmatch 'const Number = "(\d+\.\d+\.\d+)"'){throw 'No release version'}
-$taskVersion=$Matches[1]
 $taskGo=Join-Path $Root 'soft\panel\YikaiPanel-Go.exe'
 $taskPassed=[Collections.Generic.List[string]]::new()
 function Assert-Installer([bool]$ok,[string]$name){if(!$ok){throw "FAIL: $name"};$taskPassed.Add($name);Write-Output "PASS: $name"}

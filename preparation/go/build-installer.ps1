@@ -9,6 +9,7 @@
 # file version of the bundled executable. Nothing is uploaded or copied to a
 # publishing directory.
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'bundle-files.ps1')
 $Bundle=[IO.Path]::GetFullPath($Bundle);$Output=[IO.Path]::GetFullPath($Output)
 $taskRepo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if([IO.File]::ReadAllText((Join-Path $taskRepo 'internal/version/version.go')) -notmatch 'const Number = "(\d+\.\d+\.\d+)"'){throw 'internal/version/version.go has no numeric release version'}
@@ -19,6 +20,17 @@ if(!(Test-Path -LiteralPath $taskPanel)){throw 'Use a fresh Go bundle from assem
 if((Get-Item -LiteralPath $taskPanel).VersionInfo.FileVersion -ne "$Version.0"){throw "Bundled executable is not version $Version"}
 foreach($taskName in @('config','wwwroot','data')){if(Test-Path -LiteralPath (Join-Path $Bundle $taskName)){throw "Runtime directory cannot be packaged: $taskName"}}
 if(Get-ChildItem -LiteralPath (Join-Path $Bundle 'soft/panel') -Filter 'YikaiLocal*.exe'){throw 'The .NET panel is not part of the release package'}
+$taskSoft=Join-Path $Bundle 'soft'
+foreach($taskFile in Get-ChildItem -LiteralPath $taskSoft -Recurse -Force -File){
+ $taskRelative=$taskFile.FullName.Substring($taskSoft.Length+1).Replace('\','/')
+ if($taskFile.Extension -in @('.key','.pfx','.p12','.pem','.db','.sqlite','.sqlite3','.pid','.log','.bak') -or
+    $taskFile.Name -in @('.env','panel.json','tabs.ini','portable_settings.txt')){
+  throw "Runtime data or key file in installer: $taskRelative"
+ }
+ if($taskRelative -notmatch '^(php|panel|sftpgo)/' -and !(Test-BundleComponentFile $taskRelative)){
+  throw "Unexpected component file in installer: $taskRelative"
+ }
+}
 $taskSFTPGo=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'sftpgo-component.json') -Raw | ConvertFrom-Json
 $taskSFTPGoDir=Join-Path $Bundle 'soft/sftpgo'
 foreach($taskName in @('LICENSE.txt','NOTICE.txt','Yikai-SFTPGo-Source.json','templates/email/reset-password.html')) {

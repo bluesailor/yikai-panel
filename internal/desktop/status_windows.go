@@ -83,34 +83,16 @@ func (a *app) paintBadge(s *statusBadge, caption string, running bool) {
 	_ = control.SetToolTipText(tooltip)
 }
 
-func (a *app) updateProjectStatus(site *settings.Site) {
+func (a *app) updateProjectStatus(status *engine.Status, site *settings.Site) {
 	a.projectStatus.group.SetVisible(site != nil)
 	if site == nil {
 		return
 	}
-	running := a.projectRunning(site)
+	running := status.ProjectRunning(site)
 	a.paintBadge(&a.projectStatus, a.statusText(running), running)
 }
 
-func (a *app) projectRunning(site *settings.Site) bool {
-	running := site.Enabled && a.r.OwnsPort(site.HTTPPort)
-	if running && site.UsesPHP() && settings.OneOf(site.Database, "mysql80", "mysql57") {
-		running = a.r.ServiceListening(site.Database, a.s.DatabasePort(site.Database))
-	}
-	if running && site.UsesPHP() {
-		running = false
-		pool := engine.PoolID(site)
-		for slot, port := range a.s.PHPPools[pool] {
-			if a.r.ServiceListening(fmt.Sprintf("php-pool-%s#%d", pool, slot), port) {
-				running = true
-				break
-			}
-		}
-	}
-	return running
-}
-
-func (a *app) updateStatus() {
+func (a *app) updateStatus(status *engine.Status) {
 	for i, service := range []struct {
 		key  string
 		port int
@@ -120,21 +102,14 @@ func (a *app) updateStatus() {
 		{"mysql57", a.s.MySQL57Port},
 		{"php-db", a.s.DBFastCGIPort},
 	} {
-		a.paintBadge(&a.serviceStatus[i], a.serviceLabel(service.key), a.r.ServiceListening(service.key, service.port))
+		a.paintBadge(&a.serviceStatus[i], a.serviceLabel(service.key), status.ServiceListening(service.key, service.port))
 	}
-	php := 0
-	for pool, ports := range a.s.PHPPools {
-		for slot, port := range ports {
-			if a.r.ServiceListening(fmt.Sprintf("php-pool-%s#%d", pool, slot), port) {
-				php++
-			}
-		}
-	}
+	php := status.PHPProcesses()
 	a.paintBadge(&a.serviceStatus[4], fmt.Sprintf(a.tr("项目 PHP：%d", "Project PHP: %d", "プロジェクト PHP：%d"), php), php > 0)
 	transfer := false
-	if a.r.Alive(engine.TransferService) {
+	if status.Alive(engine.TransferService) {
 		if options, err := a.r.TransferOptions(); err == nil {
-			transfer = a.r.TransferListening(options)
+			transfer = status.TransferListening(options)
 		}
 	}
 	a.paintBadge(&a.serviceStatus[5], "SFTP / FTPS / FTP", transfer)

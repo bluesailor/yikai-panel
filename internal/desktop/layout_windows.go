@@ -38,6 +38,9 @@ func (a *app) fixed(key string, width int, click func()) d.PushButton {
 func (a *app) shell(language **walk.ComboBox) d.MainWindow {
 	r, s := a.r, a.s
 	action := func(key string, click func()) d.PushButton { return a.fixed(key, actionWidth, click) }
+	link := func(key, url string) d.Action {
+		return d.Action{Text: a.t(key), OnTriggered: func() { a.fail(platform.Open(url)) }}
+	}
 	toolbarButton := func(key string, width int, click func()) d.PushButton {
 		button := a.fixed(key, width, click)
 		button.Image = commandIcon(key)
@@ -55,7 +58,14 @@ func (a *app) shell(language **walk.ComboBox) d.MainWindow {
 				d.Action{Text: a.t("scan"), OnTriggered: a.scan},
 				d.Action{Text: a.tr("恢复为新项目", "Restore as new project", "新規プロジェクトとして復元"), OnTriggered: a.restoreProject},
 				d.Action{Text: a.t("hosts"), OnTriggered: func() { a.work(func() error { return r.SyncHosts() }) }},
-				d.Action{Text: a.t("logs"), OnTriggered: func() { a.fail(platform.Open(r.Path("logs"))) }}}},
+				d.Action{Text: a.t("logs"), OnTriggered: func() { a.fail(platform.Open(r.Path("logs"))) }},
+				d.Separator{},
+				d.Menu{Text: a.t("pgDownload"), Items: []d.MenuItem{
+					link("pgInstaller", "https://www.enterprisedb.com/downloads/postgres-postgresql-downloads"),
+					link("pgArchive", "https://www.enterprisedb.com/download-postgresql-binaries"),
+					link("pgGuide", "https://www.enterprisedb.com/docs/supported-open-source/postgresql/installing/windows/"),
+				}},
+			}},
 			d.Menu{Text: a.t("config"), Items: []d.MenuItem{
 				d.Action{Text: a.t("config"), OnTriggered: a.preferences},
 				d.Action{Text: a.t("databaseSettings"), OnTriggered: a.databaseSettings},

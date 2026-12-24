@@ -23,9 +23,9 @@ type projectListModel struct {
 func (m *projectListModel) RowCount() int             { return len(m.rows) }
 func (m *projectListModel) Value(row, column int) any { return m.rows[row][column] }
 
-func (a *app) updateProjectRows() {
+func (a *app) updateProjectRows(system *engine.Status) {
 	for i, site := range a.visible {
-		status := a.statusText(a.projectRunning(site))
+		status := a.statusText(system.ProjectRunning(site))
 		if a.projectRows.rows[i][2] != status {
 			a.projectRows.rows[i][2] = status
 			a.projectRows.PublishRowChanged(i)

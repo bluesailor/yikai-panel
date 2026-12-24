@@ -15,6 +15,7 @@ import (
 	"github.com/bluesailor/yikai-panel/internal/engine"
 	"github.com/bluesailor/yikai-panel/internal/platform"
 	"github.com/bluesailor/yikai-panel/internal/settings"
+	"github.com/bluesailor/yikai-panel/internal/version"
 	"github.com/lxn/walk"
 	d "github.com/lxn/walk/declarative"
 	"github.com/lxn/win"
@@ -44,18 +45,25 @@ type app struct {
 	exit                 bool
 }
 
+const titleSuffix = " · Go " + version.Number
+
 var words = map[string][3]string{
 	"brand":            {"易开面板", "Yikai Panel", "Yikai Panel"},
 	"installApp":       {"安装程序", "Install application", "アプリをインストール"},
 	"backupProject":    {"备份此项目", "Back up this project", "プロジェクトをバックアップ"},
 	"databaseSettings": {"MySQL 端口和密码", "MySQL port and password", "MySQL ポートとパスワード"},
+	"pgDownload":       {"下载 PostgreSQL", "Download PostgreSQL", "PostgreSQL をダウンロード"},
+	"pgInstaller":      {"Windows 安装程序（推荐）", "Windows installer (recommended)", "Windows インストーラー（推奨）"},
+	"pgArchive":        {"ZIP 压缩包（需手动初始化）", "ZIP archive (manual setup)", "ZIP 版（手動初期化が必要）"},
+	"pgGuide":          {"Windows 安装指南（英文）", "Windows installation guide", "Windows インストールガイド（英語）"},
 	"web":              {"Web 服务器", "Web server", "Web サーバー"},
 	"php":              {"项目 PHP", "Project PHP", "プロジェクト PHP"},
 	"dbpage":           {"数据库页面", "Database page", "データベースページ"},
 	"transferSettings": {"文件传输设置", "File transfer settings", "ファイル転送設定"},
 	"openPanel":        {"打开面板", "Open panel", "パネルを開く"},
 	"startService":     {"启动", "Start", "起動"}, "stopService": {"停止", "Stop", "停止"}, "restartService": {"重启", "Restart", "再起動"},
-	"title": {"易开面板 · Go", "Yikai Panel · Go", "Yikai Panel · Go"}, "start": {"启动项目环境", "Start projects", "プロジェクト環境を起動"}, "stop": {"停止项目环境", "Stop projects", "プロジェクト環境を停止"}, "tools": {"工具", "Tools", "ツール"}, "config": {"配置", "Settings", "設定"}, "new": {"新建项目", "New project", "新規プロジェクト"}, "search": {"搜索项目", "Search projects", "プロジェクト検索"}, "stars": {"只看星标", "Starred only", "スターのみ"}, "open": {"打开网站", "Open website", "サイトを開く"}, "admin": {"打开后台", "Open admin", "管理画面"}, "database": {"管理数据库", "Database", "データベース"}, "folder": {"打开目录", "Open folder", "フォルダー"}, "startSite": {"启动此项目", "Start project", "プロジェクト起動"}, "stopSite": {"停止此项目", "Stop project", "プロジェクト停止"}, "edit": {"项目设置", "Project settings", "プロジェクト設定"}, "rewrite": {"伪静态配置", "Rewrite rules", "リライトルール"}, "remove": {"从列表移除", "Remove from list", "登録解除"}, "star": {"切换星标", "Toggle star", "スター切替"}, "ports": {"端口排查", "Port diagnostics", "ポート診断"}, "refresh": {"刷新状态", "Refresh status", "状態を更新"}, "scan": {"扫描目录添加项目", "Scan project folders", "フォルダーをスキャン"}, "hosts": {"同步域名 (hosts)", "Sync hosts", "hosts 同期"}, "https": {"HTTPS 证书", "HTTPS certificate", "HTTPS 証明書"}, "extensions": {"PHP 扩展", "PHP extensions", "PHP 拡張"}, "files": {"配置文件", "Configuration files", "設定ファイル"}, "update": {"检测项目更新", "Check site update", "更新を確認"}, "about": {"关于", "About", "情報"}, "exit": {"退出面板", "Exit panel", "パネル終了"}, "save": {"保存", "Save", "保存"}, "cancel": {"取消", "Cancel", "キャンセル"}, "empty": {"选择左侧项目，或新建项目。", "Select a project or create one.", "プロジェクトを選択してください。"}, "working": {"正在处理…", "Working…", "処理中…"}, "ready": {"就绪", "Ready", "準備完了"}, "error": {"操作失败", "Operation failed", "操作に失敗"}, "services": {"服务", "Services", "サービス"}, "logs": {"打开日志", "Open logs", "ログを開く"}, "sslTrust": {"信任本地根证书", "Trust local root CA", "ローカル CA を信頼"}, "install": {"完成 CMS 安装", "Install CMS", "CMS インストール"}, "resetAdmin": {"重置后台管理员", "Reset CMS admin", "CMS 管理者リセット"},
+	"title": {"易开面板" + titleSuffix, version.Product + titleSuffix, version.Product + titleSuffix},
+	"start": {"启动项目环境", "Start projects", "プロジェクト環境を起動"}, "stop": {"停止项目环境", "Stop projects", "プロジェクト環境を停止"}, "tools": {"工具", "Tools", "ツール"}, "config": {"配置", "Settings", "設定"}, "new": {"新建项目", "New project", "新規プロジェクト"}, "search": {"搜索项目", "Search projects", "プロジェクト検索"}, "stars": {"只看星标", "Starred only", "スターのみ"}, "open": {"打开网站", "Open website", "サイトを開く"}, "admin": {"打开后台", "Open admin", "管理画面"}, "database": {"管理数据库", "Database", "データベース"}, "folder": {"打开目录", "Open folder", "フォルダー"}, "startSite": {"启动此项目", "Start project", "プロジェクト起動"}, "stopSite": {"停止此项目", "Stop project", "プロジェクト停止"}, "edit": {"项目设置", "Project settings", "プロジェクト設定"}, "rewrite": {"伪静态配置", "Rewrite rules", "リライトルール"}, "remove": {"从列表移除", "Remove from list", "登録解除"}, "star": {"切换星标", "Toggle star", "スター切替"}, "ports": {"端口排查", "Port diagnostics", "ポート診断"}, "refresh": {"刷新状态", "Refresh status", "状態を更新"}, "scan": {"扫描目录添加项目", "Scan project folders", "フォルダーをスキャン"}, "hosts": {"同步域名 (hosts)", "Sync hosts", "hosts 同期"}, "https": {"HTTPS 证书", "HTTPS certificate", "HTTPS 証明書"}, "extensions": {"PHP 扩展", "PHP extensions", "PHP 拡張"}, "files": {"配置文件", "Configuration files", "設定ファイル"}, "update": {"检测项目更新", "Check site update", "更新を確認"}, "about": {"关于", "About", "情報"}, "exit": {"退出面板", "Exit panel", "パネル終了"}, "save": {"保存", "Save", "保存"}, "cancel": {"取消", "Cancel", "キャンセル"}, "empty": {"选择左侧项目，或新建项目。", "Select a project or create one.", "プロジェクトを選択してください。"}, "working": {"正在处理…", "Working…", "処理中…"}, "ready": {"就绪", "Ready", "準備完了"}, "error": {"操作失败", "Operation failed", "操作に失敗"}, "services": {"服务", "Services", "サービス"}, "logs": {"打开日志", "Open logs", "ログを開く"}, "sslTrust": {"信任本地根证书", "Trust local root CA", "ローカル CA を信頼"}, "install": {"完成 CMS 安装", "Install CMS", "CMS インストール"}, "resetAdmin": {"重置后台管理员", "Reset CMS admin", "CMS 管理者リセット"},
 }
 
 func (a *app) t(key string) string {
@@ -123,7 +131,7 @@ func Run(s *settings.Settings, r *engine.Runtime) error {
 		a.appendLog("Could not add the notification area icon: " + err.Error())
 	}
 	a.refreshList("")
-	a.updateStatus()
+	a.updateStatus(a.r.Status())
 	a.window.Show()
 	if s.WindowMaximized {
 		win.ShowWindow(a.window.Handle(), win.SW_SHOWMAXIMIZED)
@@ -140,9 +148,10 @@ func Run(s *settings.Settings, r *engine.Runtime) error {
 			case <-ticker.C:
 				a.window.Synchronize(func() {
 					if !a.window.IsDisposed() && a.window.Visible() && !a.busy {
-						a.updateStatus()
-						a.updateProjectRows()
-						a.updateProjectStatus(a.selected())
+						status := a.r.Status()
+						a.updateStatus(status)
+						a.updateProjectRows(status)
+						a.updateProjectStatus(status, a.selected())
 					}
 				})
 			}
@@ -252,7 +261,7 @@ func (a *app) work(fn func() error, after ...func()) {
 		a.window.Synchronize(func() {
 			a.setBusy(false)
 			a.refreshList(id)
-			a.updateStatus()
+			a.updateStatus(a.r.Status())
 			a.fail(err)
 			if err == nil {
 				for _, done := range after {
@@ -276,6 +285,7 @@ func (a *app) refreshList(id string) {
 		query = strings.ToLower(a.search.Text())
 	}
 	a.visible = nil
+	status := a.r.Status()
 	rows := []projectRow{}
 	for _, s := range a.s.Sites {
 		if a.stars != nil && a.stars.Checked() && !s.Starred {
@@ -292,7 +302,7 @@ func (a *app) refreshList(id string) {
 		if s.Starred {
 			name = "★ " + name
 		}
-		rows = append(rows, projectRow{name, s.Domain, a.statusText(a.projectRunning(s))})
+		rows = append(rows, projectRow{name, s.Domain, a.statusText(status.ProjectRunning(s))})
 	}
 	a.projectRows.rows = rows
 	a.projectRows.PublishRowsReset()
@@ -312,7 +322,7 @@ func (a *app) selectSite() {
 		return
 	}
 	s := a.selected()
-	a.updateProjectStatus(s)
+	a.updateProjectStatus(a.r.Status(), s)
 	if s == nil {
 		_ = a.heading.SetText(a.t("empty"))
 		_ = a.url.SetText(" ")
