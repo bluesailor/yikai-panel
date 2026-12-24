@@ -24,6 +24,31 @@ const (
 	buttonHeight = 32
 )
 
+func (a *app) showAbout() {
+	const website = "https://panel.yikai.cn/"
+	var dlg *walk.Dialog
+	var closeButton *walk.PushButton
+	_, err := a.runDialog(d.Dialog{
+		AssignTo: &dlg, Title: a.t("about"), MinSize: d.Size{Width: a.u(400)},
+		Layout: d.VBox{Margins: dialogMargins, Spacing: gap}, CancelButton: &closeButton,
+		Children: []d.Widget{
+			d.Label{Text: version.Product + " " + version.Number, Font: d.Font{Bold: true, PointSize: int(a.s.FontSize) + 3}},
+			d.Label{Text: "Native Windows / Go · Apache License 2.0"},
+			d.LinkLabel{
+				Text:            a.tr("官方网站", "Website", "公式サイト") + "  <a>" + website + "</a>",
+				OnLinkActivated: func(*walk.LinkLabelLink) { a.fail(platform.Open(website)) },
+			},
+			d.Label{Text: a.tr("安装目录", "Installation folder", "インストール先")},
+			d.LineEdit{Text: a.s.Root, ReadOnly: true},
+			d.Composite{Layout: d.HBox{MarginsZero: true}, Children: []d.Widget{
+				d.HSpacer{},
+				a.dialogButton(&closeButton, a.tr("关闭", "Close", "閉じる"), func() { dlg.Cancel() }),
+			}},
+		},
+	})
+	a.fail(err)
+}
+
 // u scales a size chosen for the default 10-point font to the font size set
 // in Settings, so captions fit their buttons at every size.
 func (a *app) u(size int) int { return int(float64(size)*a.s.FontSize/10 + 0.5) }
@@ -77,9 +102,7 @@ func (a *app) shell(language **walk.ComboBox) d.MainWindow {
 					}
 				}}}},
 			d.Menu{Text: a.t("services"), Items: a.serviceMenu()},
-			d.Action{Text: a.t("about"), OnTriggered: func() {
-				a.showText(a.t("about"), version.Product+" "+version.Number+"\r\nNative Windows / Go\r\nApache License 2.0\r\n\r\n"+s.Root)
-			}},
+			d.Action{Text: a.t("about"), OnTriggered: a.showAbout},
 			d.Action{Text: a.t("exit"), OnTriggered: func() { a.exit = true; a.window.Close() }},
 		},
 		Children: []d.Widget{
